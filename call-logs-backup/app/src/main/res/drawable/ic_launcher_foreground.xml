@@ -1,0 +1,28 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Mirrors docs/logo.svg (512 units) scaled into the 66dp adaptive-icon safe zone. -->
+    <group
+        android:scaleX="0.1289"
+        android:scaleY="0.1289"
+        android:translateX="21"
+        android:translateY="21">
+        <path
+            android:pathData="M136,250 H376 A24,24 0 0 1 400,274 V376 A24,24 0 0 1 376,400 H136 A24,24 0 0 1 112,376 V274 A24,24 0 0 1 136,250 Z M112,300 H400 M216,350 H296"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="28"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <group
+            android:scaleX="0.8"
+            android:scaleY="0.8"
+            android:translateX="46"
+            android:translateY="-6">
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M196,108c10,-10 26,-10 36,0l22,22c10,10 10,26 0,36l-12,12c10,22 26,38 48,48l12,-12c10,-10 26,-10 36,0l22,22c10,10 10,26 0,36l-14,14c-18,18 -46,20 -68,6 -46,-30 -84,-68 -114,-114 -14,-22 -12,-50 6,-68z" />
+        </group>
+    </group>
+</vector>
