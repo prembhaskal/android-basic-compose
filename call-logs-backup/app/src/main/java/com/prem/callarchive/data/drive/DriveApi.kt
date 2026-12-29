@@ -25,14 +25,17 @@ private data class DriveFileListResponse(
 @Serializable
 private data class DriveCreateMetadata(
     val name: String,
-    val parents: List<String> = listOf("appDataFolder")
+    val parents: List<String>
 )
 
 @Singleton
 class DriveApi @Inject constructor(
     private val http: OkHttpClient
 ) {
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
 
     suspend fun list(token: String): List<DriveFile> = withContext(Dispatchers.IO) {
         val result = ArrayList<DriveFile>()
@@ -72,7 +75,10 @@ class DriveApi @Inject constructor(
     }
 
     suspend fun create(token: String, name: String, bytes: ByteArray): String = withContext(Dispatchers.IO) {
-        val metaJson = json.encodeToString(DriveCreateMetadata.serializer(), DriveCreateMetadata(name))
+        val metaJson = json.encodeToString(
+            DriveCreateMetadata.serializer(),
+            DriveCreateMetadata(name = name, parents = listOf("appDataFolder"))
+        )
         val body = MultipartBody.Builder()
             .setType("multipart/related".toMediaType())
             .addPart(metaJson.toRequestBody("application/json; charset=utf-8".toMediaType()))
@@ -84,8 +90,12 @@ class DriveApi @Inject constructor(
             .post(body)
             .build()
         http.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) throw IOException("Drive create failed: ${resp.code}")
-            val created = json.decodeFromString<DriveFile>(resp.body?.string().orEmpty())
+            val respText = resp.body?.string().orEmpty()
+            if (!resp.isSuccessful) {
+                android.util.Log.e("DriveApi", "create failed ${resp.code}: $respText")
+                throw IOException("Drive create failed: ${resp.code} $respText")
+            }
+            val created = json.decodeFromString<DriveFile>(respText)
             created.id
         }
     }

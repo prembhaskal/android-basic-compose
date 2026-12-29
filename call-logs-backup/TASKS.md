@@ -131,7 +131,7 @@ Each task ends with `./gradlew assembleDebug testDebugUnitTest` green. Pause for
 - [ ] **Call Back** → dialer opens prefilled (no `CALL_PHONE` permission prompt).
 
 ### 5. Google Drive sync (one-time Google Cloud setup first)
-- [ ] Google Cloud Console: enable **Google Drive API**; configure OAuth consent screen (External, Testing mode, add your Google account as test user, scope `https://www.googleapis.com/auth/drive.appdata`).
+- [ ] Google Cloud Console: create a dedicated project (top project dropdown → **New Project** → name it `call-logs-backup` → **Create** → select it), enable **Google Drive API**; configure OAuth consent screen (External, Testing mode, add your Google account as test user, scope `https://www.googleapis.com/auth/drive.appdata`). Note: in Testing mode the refresh token expires every 7 days — just reconnect Drive from Settings when sync stops.
 - [ ] Create **Android OAuth 2.0 Client ID**: package `com.prem.callarchive`, debug SHA-1 `C3:06:C0:F3:BE:A8:F0:21:71:ED:CF:5B:C9:B6:65:E7:87:7B:CF:FB` (add the release keystore SHA-1 later for signed builds).
 - [ ] Settings → **Connect Drive** → account picker → consent → "Google Drive connected".
 - [ ] **Sync Now** → completes; a second sync is a no-op. Verify `calls_YYYY_MM.json.gz` exists in the appDataFolder (Drive API Explorer → `files.list` with `spaces=appDataFolder`).
