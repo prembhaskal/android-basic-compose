@@ -101,3 +101,54 @@ Each task ends with `./gradlew assembleDebug testDebugUnitTest` green. Pause for
 ## Open notes
 - **DataStore for preferences.** Auto-sync toggle and interval live in DataStore; `sync_metadata` keeps the sync cursors only.
 - **Play policy risk.** `READ_CALL_LOG` and `WRITE_CALL_LOG` need the Permissions Declaration Form under the "device backup/restore" exception. Approval is not guaranteed. Plan for sideloading or internal testing first.
+
+---
+
+## Manual steps to test
+
+### Prerequisites
+1. Build & install: `./gradlew assembleDebug testDebugUnitTest` then `./gradlew installDebug` (or Run in Android Studio).
+2. Device: start AVD `Medium_Phone_API_35` (Android Studio → Device Manager → Play), create an API 36 AVD, or use a physical phone with USB debugging on.
+3. Seed call history (emulator has none by default): with the emulator running, `adb emu gsm call 5550100` then `adb emu gsm cancel` (missed/incoming), or place real calls from the emulator Phone app.
+
+### 1. Onboarding & permission
+- [ ] Fresh install → value-prop screen shows.
+- [ ] Tap **Grant Call Log Access** → prominent-disclosure dialog appears *before* the system permission prompt. Confirm → system dialog → **Allow**.
+- [ ] Deny path: reinstall/clear data, deny → error text + **Open App Settings** link works; grant there and relaunch.
+- [ ] Optional **Connect Google Drive** (needs step 5 setup; skip until done), then **Continue** → home feed.
+
+### 2. Home feed & ingestion
+- [ ] Feed lists seeded calls grouped under Today / Yesterday / Month Year, with type label (Missed in red), time, duration, SIM badge when dual-SIM present.
+- [ ] Tap **Refresh** twice → call count unchanged (no duplicates).
+
+### 3. Search & filters
+- [ ] Search a contact name → matching calls. Search a word from a note (step 4) → matches via FTS.
+- [ ] Search last 4 digits of a number → matches via digit search (not FTS).
+- [ ] Chips **Missed / Incoming / Outgoing / Has Notes / All** filter correctly.
+
+### 4. Call detail
+- [ ] Tap a row → bottom sheet shows full metadata. Add a note + comma tags → **Save** → row shows "Has note"; reopen shows saved values.
+- [ ] **Call Back** → dialer opens prefilled (no `CALL_PHONE` permission prompt).
+
+### 5. Google Drive sync (one-time Google Cloud setup first)
+- [ ] Google Cloud Console: enable **Google Drive API**; configure OAuth consent screen (External, Testing mode, add your Google account as test user, scope `https://www.googleapis.com/auth/drive.appdata`).
+- [ ] Create **Android OAuth 2.0 Client ID**: package `com.prem.callarchive`, debug SHA-1 `C3:06:C0:F3:BE:A8:F0:21:71:ED:CF:5B:C9:B6:65:E7:87:7B:CF:FB` (add the release keystore SHA-1 later for signed builds).
+- [ ] Settings → **Connect Drive** → account picker → consent → "Google Drive connected".
+- [ ] **Sync Now** → completes; a second sync is a no-op. Verify `calls_YYYY_MM.json.gz` exists in the appDataFolder (Drive API Explorer → `files.list` with `spaces=appDataFolder`).
+- [ ] Edit a note → **Sync Now** → chunk file's modified time updates.
+- [ ] **Disconnect** → account cleared; **Sync Now** now reports not signed in.
+
+### 6. Export CSV
+- [ ] Settings → **Export All Calls to CSV** → SAF save picker → open file: ISO timestamp header row plus calls, notes/tags present, commas inside values quoted.
+
+### 7. Restore to Phone (double confirmation)
+- [ ] Settings → **Restore to Phone…** → pick **Last 30 days** → **Next** → dialog shows the call count and the ~500-row system-cap warning.
+- [ ] **Continue** → **Restore Now** stays disabled until you type exactly `Restore`.
+- [ ] `WRITE_CALL_LOG` system prompt appears only after typing `Restore` → **Allow** (deny → nothing written, app unharmed).
+- [ ] Open the native Phone app → restored calls present, no duplicates, restored missed calls are not marked new.
+- [ ] Restore the same range again → result reports 0 inserted / all skipped.
+
+### 8. Background auto-sync (optional)
+- [ ] Settings → enable **Auto-sync** (6h / 12h / 24h chips) → disable → re-enable.
+- [ ] `adb shell dumpsys jobscheduler | grep -i call_archive` shows the periodic work after enabling (WorkManager may coalesce timing on emulator).
+
