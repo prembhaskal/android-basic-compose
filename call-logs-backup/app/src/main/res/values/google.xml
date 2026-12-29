@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      TODO: Google Cloud Console setup for Drive appDataFolder sync:
+      1. Create/select a project in Google Cloud Console and enable the Google Drive API.
+      2. Configure OAuth consent screen with scope: https://www.googleapis.com/auth/drive.appdata
+      3. Create an Android OAuth 2.0 Client ID with:
+         - Package name: com.prem.callarchive
+         - SHA-1 signing certificate fingerprint (debug & release keystores)
+    -->
+    <string name="google_web_client_id" translatable="false">TODO_REPLACE_IF_NEEDED</string>
+</resources>
