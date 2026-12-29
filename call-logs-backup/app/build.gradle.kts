@@ -7,6 +7,16 @@ plugins {
     alias(libs.plugins.kotlinx.serialization)
 }
 
+val localProperties: Map<String, String> = buildMap {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) {
+        file.readLines().forEach { line ->
+            val sep = line.indexOf('=')
+            if (sep > 0) put(line.substring(0, sep).trim(), line.substring(sep + 1).trim())
+        }
+    }
+}
+
 android {
     namespace = "com.prem.callarchive"
     compileSdk = 36
@@ -28,9 +38,25 @@ android {
         }
     }
 
+    signingConfigs {
+        create("release") {
+            val keystorePath = localProperties["release.keystore.file"]
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = localProperties["release.storePassword"]
+                keyAlias = localProperties["release.keyAlias"]
+                keyPassword = localProperties["release.keyPassword"]
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            val releaseSigning = signingConfigs.getByName("release")
+            if (releaseSigning.storeFile != null) {
+                signingConfig = releaseSigning
+            }
+            isMinifyEnabled = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

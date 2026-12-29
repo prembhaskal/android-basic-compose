@@ -152,3 +152,9 @@ Each task ends with `./gradlew assembleDebug testDebugUnitTest` green. Pause for
 - [ ] Settings → enable **Auto-sync** (6h / 12h / 24h chips) → disable → re-enable.
 - [ ] `adb shell dumpsys jobscheduler | grep -i call_archive` shows the periodic work after enabling (WorkManager may coalesce timing on emulator).
 
+## Release signing
+- Keystore lives outside the repo at `~/.android/callarchive-release.jks`; passwords are in gitignored `local.properties` (`release.*`) — **back up both**; losing them means existing installs can't be updated. Never commit them (`*.jks`/`*.keystore` are gitignored).
+- Build: `./gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk` (minify + shrink on).
+- Release SHA-1 `D8:72:2D:94:45:0A:B8:93:9D:B3:98:2F:77:D1:4A:E3:A8:B2:E3:29` must be added to the Android OAuth client in Google Cloud Console for Drive sign-in to work on release builds.
+- Possible-duplicate label: rows with the same number (or last 10 digits), same type, timestamps within 5s and durations within 2s are flagged in the feed and detail sheet.
+

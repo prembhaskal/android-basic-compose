@@ -109,4 +109,22 @@ class CallLogDaoTest {
         assertEquals("newer", dao.getById(1L)?.userNote)
         assertEquals(1, dao.count().first())
     }
+
+    @Test
+    fun possibleDuplicatesFlagged() = runTest {
+        val first = row(dedupHash = "dup-a")
+        val nearCopy = first.copy(
+            dedupHash = "dup-b",
+            timestampMs = first.timestampMs + 1_000L,
+            durationSec = first.durationSec + 1L
+        )
+        val distinct = first.copy(dedupHash = "other", timestampMs = first.timestampMs + 10_000_000L)
+        val ids = dao.insertAll(listOf(first, nearCopy, distinct))
+
+        val flagged = dao.possibleDuplicateIds().first().toSet()
+
+        assertTrue(ids[0] in flagged)
+        assertTrue(ids[1] in flagged)
+        assertFalse(ids[2] in flagged)
+    }
 }

@@ -50,6 +50,7 @@ fun HomeScreen(
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()
     val filter by viewModel.filter.collectAsStateWithLifecycle()
+    val duplicateIds by viewModel.possibleDuplicateIds.collectAsStateWithLifecycle()
     val lazyItems = viewModel.items.collectAsLazyPagingItems()
     var selectedCallId by remember { mutableStateOf<Long?>(null) }
 
@@ -120,6 +121,7 @@ fun HomeScreen(
                         is HomeItem.Header -> DateHeaderRow(item.label)
                         is HomeItem.Entry -> CallLogRow(
                             call = item.call,
+                            isPossibleDuplicate = item.call.id in duplicateIds,
                             onClick = { selectedCallId = item.call.id }
                         )
                         null -> Unit
@@ -132,6 +134,7 @@ fun HomeScreen(
     selectedCallId?.let { id ->
         CallDetailSheet(
             callId = id,
+            isPossibleDuplicate = id in duplicateIds,
             onDismiss = { selectedCallId = null }
         )
     }
@@ -150,7 +153,7 @@ private fun DateHeaderRow(label: String) {
 }
 
 @Composable
-private fun CallLogRow(call: CallLogEntity, onClick: () -> Unit) {
+private fun CallLogRow(call: CallLogEntity, isPossibleDuplicate: Boolean, onClick: () -> Unit) {
     val timeFormatter = remember {
         DateTimeFormatter.ofPattern("MMM d, h:mm a").withZone(ZoneId.systemDefault())
     }
@@ -197,9 +200,14 @@ private fun CallLogRow(call: CallLogEntity, onClick: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if (!call.userNote.isNullOrBlank() || !call.tags.isNullOrBlank()) {
+            val hasNote = !call.userNote.isNullOrBlank() || !call.tags.isNullOrBlank()
+            if (hasNote || isPossibleDuplicate) {
                 Text(
-                    text = "Has note",
+                    text = when {
+                        hasNote && isPossibleDuplicate -> "Has note · Possible duplicate"
+                        isPossibleDuplicate -> "Possible duplicate"
+                        else -> "Has note"
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary
                 )

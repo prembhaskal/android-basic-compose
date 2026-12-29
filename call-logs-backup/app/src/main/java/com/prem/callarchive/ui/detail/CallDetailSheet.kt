@@ -35,6 +35,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun CallDetailSheet(
     callId: Long,
+    isPossibleDuplicate: Boolean = false,
     onDismiss: () -> Unit,
     viewModel: CallDetailViewModel = hiltViewModel()
 ) {
@@ -80,6 +81,14 @@ fun CallDetailSheet(
                         text = "SIM: ${current.simSlot}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (isPossibleDuplicate) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "Possible duplicate — this same call may also be saved under a similar entry.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
 

@@ -124,4 +124,20 @@ abstract class CallLogDao {
 
     @Query("SELECT COUNT(*) FROM call_logs")
     abstract fun count(): Flow<Int>
+
+    /**
+     * Same call archived twice (e.g. from two phones): same number or same last 10 digits,
+     * same type, timestamps within 5s, durations within 2s. Empty numbers never flagged.
+     */
+    @Query(
+        "SELECT a.id FROM call_logs a JOIN call_logs b ON a.id <> b.id " +
+            "WHERE a.normalizedNumber <> '' AND b.normalizedNumber <> '' " +
+            "AND (a.normalizedNumber = b.normalizedNumber OR " +
+            "(LENGTH(a.normalizedNumber) >= 10 AND LENGTH(b.normalizedNumber) >= 10 " +
+            "AND SUBSTR(a.normalizedNumber, -10) = SUBSTR(b.normalizedNumber, -10))) " +
+            "AND a.callType = b.callType " +
+            "AND ABS(a.timestampMs - b.timestampMs) <= 5000 " +
+            "AND ABS(a.durationSec - b.durationSec) <= 2"
+    )
+    abstract fun possibleDuplicateIds(): Flow<List<Long>>
 }
