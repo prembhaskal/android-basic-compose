@@ -16,8 +16,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -44,6 +46,10 @@ class HomeViewModel @Inject constructor(
 
     private val _filter = MutableStateFlow(CallFilter.ALL)
     val filter: StateFlow<CallFilter> = _filter.asStateFlow()
+
+    val possibleDuplicateIds: StateFlow<Set<Long>> = dao.possibleDuplicateIds()
+        .map { it.toSet() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val items: Flow<PagingData<HomeItem>> = combine(_query, _filter) { q, f -> q to f }

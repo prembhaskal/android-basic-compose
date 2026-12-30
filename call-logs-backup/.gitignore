@@ -9,3 +9,5 @@ captures/
 .cxx/
 .work/
 .DS_Store
+*.jks
+*.keystore
