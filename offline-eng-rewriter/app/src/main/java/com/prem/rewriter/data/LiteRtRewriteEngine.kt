@@ -1,6 +1,7 @@
 package com.prem.rewriter.data
 
 import android.content.Context
+import android.util.Log
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Contents
@@ -11,6 +12,7 @@ import com.google.ai.edge.litertlm.SamplerConfig
 import com.prem.rewriter.model.FeatureAvailability
 import com.prem.rewriter.model.RewriteCandidate
 import com.prem.rewriter.model.RewriteStyle
+import com.prem.rewriter.util.DebugLogCollector
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -69,6 +71,8 @@ class LiteRtRewriteEngine(
             throw e
         } catch (e: Exception) {
             if (activeBackendName == "GPU") {
+                Log.w(TAG, "GPU rewrite failed; falling back to CPU", e)
+                DebugLogCollector.shared.record(TAG, "GPU rewrite failed; falling back to CPU", e)
                 synchronized(lock) {
                     gpuUnsupported = true
                     closeLocked()
@@ -148,14 +152,25 @@ class LiteRtRewriteEngine(
                     createAndInitEngine(modelFile, Backend.GPU())
                 }
                 if (gpuAttempt.isSuccess) {
+                    DebugLogCollector.shared.record(TAG, "Initialized ${modelFile.name} on GPU")
                     gpuAttempt.getOrThrow() to "GPU"
                 } else {
+                    Log.w(TAG, "GPU engine initialization failed; falling back to CPU", gpuAttempt.exceptionOrNull())
+                    DebugLogCollector.shared.record(
+                        TAG,
+                        "GPU engine init failed; falling back to CPU",
+                        gpuAttempt.exceptionOrNull(),
+                    )
                     gpuUnsupported = true
                     onRetryStatus("GPU backend unavailable, loading ${modelFile.name} on CPU...")
-                    loadCpuEngine(modelFile) to "CPU"
+                    loadCpuEngine(modelFile).also {
+                        DebugLogCollector.shared.record(TAG, "Initialized ${modelFile.name} on CPU")
+                    } to "CPU"
                 }
             } else {
-                loadCpuEngine(modelFile) to "CPU"
+                loadCpuEngine(modelFile).also {
+                    DebugLogCollector.shared.record(TAG, "Initialized ${modelFile.name} on CPU")
+                } to "CPU"
             }
 
             activeEngine = engine
@@ -234,6 +249,7 @@ class LiteRtRewriteEngine(
     }
 
     companion object {
+        private const val TAG = "LiteRtRewriteEngine"
         private const val MAX_NUM_TOKENS = 1024
     }
 }
