@@ -13,6 +13,7 @@ import com.google.mlkit.genai.rewriting.RewritingResult
 import com.prem.rewriter.model.FeatureAvailability
 import com.prem.rewriter.model.RewriteCandidate
 import com.prem.rewriter.model.RewriteStyle
+import com.prem.rewriter.util.DebugLogCollector
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
@@ -42,8 +43,10 @@ class MlKitRewriteEngine(
         } catch (e: CancellationException) {
             throw e
         } catch (e: GenAiException) {
+            DebugLogCollector.shared.record("MlKit", "checkFeatureStatus GenAiException code=${e.errorCode}", e)
             FeatureAvailability.Unavailable(mapGenAiException(e))
         } catch (e: Exception) {
+            DebugLogCollector.shared.record("MlKit", "checkFeatureStatus error", e)
             FeatureAvailability.Unavailable(
                 "Unable to check on-device model status: ${e.localizedMessage ?: "unexpected error"}."
             )
