@@ -23,13 +23,18 @@ cd web && npm run dev
 # 3. Run all unit tests (Vitest + Kotlin JUnit)
 make test
 
-# 4. Build web bundle and assemble debug APK
-#    Output: android/app/build/outputs/apk/debug/app-debug.apk
+# 4. Build web bundle and assemble debug or release APK
+#    Debug:   android/app/build/outputs/apk/debug/app-debug.apk
+#    Release: android/app/build/outputs/apk/release/app-release.apk
 make debug
+make release
 
-# 5. Install debug APK onto a connected device/emulator
-make install
+# 5. Install onto a connected device/emulator
+make install          # debug APK
+make install-release  # release APK
 ```
+
+To sign release builds with your own key instead of the default debug keystore, create a gitignored `android/keystore.properties` with `storeFile`, `storePassword`, `keyAlias`, and `keyPassword`.
 
 ## Safe-Save Rules
 
@@ -64,4 +69,3 @@ Every overwrite goes through `FileStore.safeWrite` (`android/app/src/main/java/d
 
 - **No backup browser UI:** Local backups are retained in `filesDir/backups/` (last 20 per URI) and auto-restored on read-back failure, but browsing/restoring older backups manually currently requires `adb` or a future UI screen.
 - **Large files:** Read payloads over 512 KB are served via a one-time local `WebViewAssetLoader` blob endpoint (`/__bridge_blob/<token>`) to avoid `evaluateJavascript` IPC limits; writes still pass UTF-8 JSON across `@JavascriptInterface` (fine for typical scenes, though multi-tens-of-MB embedded images could be moved to a chunked or `fetch` upload path if needed).
-- **Release signing:** Only a debug build is configured; add a `keystore.properties`-driven release signing config when ready to distribute signed APKs.
