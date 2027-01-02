@@ -277,6 +277,27 @@ export class MemoryStorage implements FileStorage {
     this.library = content;
   }
 
+  async importLibraryFile(): Promise<{ name: string; content: string } | null> {
+    if (typeof document === "undefined") return null;
+    return new Promise((resolve) => {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = ".excalidrawlib,.json,application/json";
+      input.onchange = async () => {
+        const file = input.files?.[0];
+        if (!file) return resolve(null);
+        resolve({ name: file.name, content: await file.text() });
+      };
+      input.click();
+    });
+  }
+
+  async openExternal(url: string): Promise<void> {
+    if (typeof window !== "undefined") {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+  }
+
   async getPrefs(): Promise<AppPrefs> {
     return { ...this.prefs };
   }

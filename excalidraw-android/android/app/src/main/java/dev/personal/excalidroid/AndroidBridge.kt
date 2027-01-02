@@ -17,6 +17,7 @@ interface BridgeHost {
     fun launchOpenPicker(onResult: (Uri?) -> Unit)
     fun launchCreatePicker(suggestedName: String, mimeType: String, onResult: (Uri?) -> Unit)
     fun shareBytes(fileName: String, mimeType: String, bytes: ByteArray)
+    fun openExternalUrl(url: String)
     fun applyKeepScreenOn(enabled: Boolean)
     fun exitApp()
     fun hasPersistedPermission(uri: Uri): Boolean
@@ -90,6 +91,8 @@ class AndroidBridge(
             "shareFile" -> handleShareFile(id, args)
             "loadLibrary" -> ioExecutor.execute { handleLoadLibrary(id) }
             "saveLibrary" -> ioExecutor.execute { handleSaveLibrary(id, args) }
+            "pickLibrary" -> handlePickLibrary(id)
+            "openExternal" -> handleOpenExternal(id, args)
             "getPrefs" -> ioExecutor.execute { handleGetPrefs(id) }
             "setPref" -> ioExecutor.execute { handleSetPref(id, args) }
             "getIncomingIntent" -> handleGetIncomingIntent(id)
@@ -406,6 +409,52 @@ class AndroidBridge(
             resolve(id, JSONObject())
         } catch (e: Exception) {
             reject(id, "IO_ERROR", e.message ?: "Failed to save library")
+        }
+    }
+
+    private fun handlePickLibrary(id: String) {
+        mainHandler.post {
+            host.launchOpenPicker { uri ->
+                if (uri == null) {
+                    reject(id, "CANCELLED", "Library import cancelled")
+                    return@launchOpenPicker
+                }
+                ioExecutor.execute {
+                    try {
+                        val meta = docIo.queryMetadata(uri)
+                        val bytes = docIo.readBytes(uri.toString())
+                        val payload = JSONObject().put("name", meta.name)
+                        if (bytes.size > INLINE_LIMIT_BYTES) {
+                            val token = UUID.randomUUID().toString()
+                            blobs[token] = bytes
+                            payload.put("blobToken", token)
+                        } else {
+                            payload.put("data", bytes.toString(Charsets.UTF_8))
+                        }
+                        resolve(id, payload)
+                    } catch (e: SecurityException) {
+                        reject(id, "PERMISSION_LOST", e.message ?: "Permission denied")
+                    } catch (e: Exception) {
+                        reject(id, "IO_ERROR", e.message ?: "Failed to read library file")
+                    }
+                }
+            }
+        }
+    }
+
+    private fun handleOpenExternal(id: String, args: JSONObject) {
+        val url = args.optString("url", "")
+        if (!url.startsWith("https://")) {
+            reject(id, "UNKNOWN", "Only https:// URLs can be opened externally")
+            return
+        }
+        mainHandler.post {
+            try {
+                host.openExternalUrl(url)
+                resolve(id, JSONObject())
+            } catch (e: Exception) {
+                reject(id, "IO_ERROR", e.message ?: "No browser available")
+            }
         }
     }
 
