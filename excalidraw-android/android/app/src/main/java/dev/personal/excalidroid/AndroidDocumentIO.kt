@@ -84,4 +84,17 @@ class AndroidDocumentIO(private val contentResolver: ContentResolver) : Document
             lastModified = lastModified,
         )
     }
+
+    /**
+     * Best-effort SAF rename (used after ACTION_CREATE_DOCUMENT to append `.excalidraw`
+     * without showing the extension in the system save prompt). Returns the new URI if
+     * renamed, or null if the provider does not support renaming.
+     */
+    fun renameDocument(uri: Uri, newDisplayName: String): Uri? {
+        return try {
+            DocumentsContract.renameDocument(contentResolver, uri, newDisplayName)
+        } catch (_: Exception) {
+            null
+        }
+    }
 }

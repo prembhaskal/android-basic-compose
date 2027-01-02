@@ -251,4 +251,16 @@ class FileStoreTest {
         // Target file should have been restored to v1.
         assertArrayEquals(v1, io.files[uri])
     }
+
+    @Test
+    fun stripsAndRestoresExcalidrawExtension() {
+        assertEquals("Untitled", SceneValidator.stripDiagramExtension("Untitled.excalidraw"))
+        assertEquals("arch", SceneValidator.stripDiagramExtension("arch.EXCALIDRAW"))
+        assertEquals("arch", SceneValidator.stripDiagramExtension("arch.json"))
+        assertEquals("Untitled", SceneValidator.stripDiagramExtension(""))
+
+        assertEquals("arch.excalidraw", SceneValidator.ensureExcalidrawExtension("arch"))
+        assertEquals("arch.excalidraw", SceneValidator.ensureExcalidrawExtension("arch.excalidraw"))
+        assertEquals("arch.EXCALIDRAW", SceneValidator.ensureExcalidrawExtension("arch.EXCALIDRAW"))
+    }
 }

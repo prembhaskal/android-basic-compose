@@ -300,6 +300,10 @@ class MainActivity : AppCompatActivity(), BridgeHost {
         return contentResolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission }
     }
 
+    override fun persistUriPermission(uri: Uri) {
+        takePersistablePermissions(uri)
+    }
+
     override fun consumePendingIncomingIntent(): Pair<Uri, String>? {
         val item = pendingIncoming
         pendingIncoming = null

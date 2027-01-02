@@ -20,6 +20,7 @@ interface BridgeHost {
     fun applyKeepScreenOn(enabled: Boolean)
     fun exitApp()
     fun hasPersistedPermission(uri: Uri): Boolean
+    fun persistUriPermission(uri: Uri)
     fun consumePendingIncomingIntent(): Pair<Uri, String>?
 }
 
@@ -128,7 +129,9 @@ class AndroidBridge(
     }
 
     private fun handlePickCreate(id: String, args: JSONObject) {
-        val suggestedName = args.optString("suggestedName", "Untitled.excalidraw")
+        val suggestedName = SceneValidator.stripDiagramExtension(
+            args.optString("suggestedName", "Untitled"),
+        )
         val data = args.optString("data", "")
         val bytes = data.toByteArray(Charsets.UTF_8)
         try {
@@ -147,18 +150,30 @@ class AndroidBridge(
                 allowUri(uri)
                 ioExecutor.execute {
                     try {
+                        var targetUri = uri
+                        var meta = docIo.queryMetadata(targetUri)
+                        val desiredName = SceneValidator.ensureExcalidrawExtension(meta.name)
+                        if (desiredName != meta.name) {
+                            val renamed = docIo.renameDocument(targetUri, desiredName)
+                            if (renamed != null) {
+                                host.persistUriPermission(renamed)
+                                allowUri(renamed)
+                                targetUri = renamed
+                                meta = docIo.queryMetadata(targetUri)
+                            }
+                        }
+
                         val outcome = fileStore.safeWrite(
-                            uri.toString(),
+                            targetUri.toString(),
                             bytes,
                             WriteOptions(expectedBaseHash = null, force = true, allowDataLoss = true),
                         )
                         val hash = (outcome as WriteOutcome.Saved).hash
-                        val meta = docIo.queryMetadata(uri)
-                        recentsStore.note(uri.toString(), meta.name)
+                        recentsStore.note(targetUri.toString(), meta.name)
                         resolve(
                             id,
                             JSONObject()
-                                .put("uri", uri.toString())
+                                .put("uri", targetUri.toString())
                                 .put("name", meta.name)
                                 .put("hash", hash),
                         )

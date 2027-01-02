@@ -71,6 +71,21 @@ object SceneValidator {
         return lower.endsWith(".excalidraw") || lower.endsWith(".json")
     }
 
+    fun stripDiagramExtension(name: String?): String {
+        if (name.isNullOrBlank()) return "Untitled"
+        val stripped = name.trim().replace(Regex("\\.(excalidraw|json)$", RegexOption.IGNORE_CASE), "")
+        return stripped.ifBlank { "Untitled" }
+    }
+
+    fun ensureExcalidrawExtension(name: String): String {
+        val trimmed = name.trim()
+        return if (trimmed.lowercase().endsWith(".excalidraw")) {
+            trimmed
+        } else {
+            "$trimmed.excalidraw"
+        }
+    }
+
     private fun liveElements(scene: JSONObject): List<JSONObject> {
         val arr: JSONArray = scene.optJSONArray("elements") ?: return emptyList()
         val result = ArrayList<JSONObject>(arr.length())
