@@ -26,6 +26,11 @@ import {
   serializeScene,
   suggestedFileName,
 } from "../model/scene";
+import {
+  STARTER_PACKS,
+  parseLibraryFile,
+  type StarterPack,
+} from "../model/starterLibraries";
 import { decideResumeAction } from "../state/recents";
 import {
   createStorage,
@@ -35,6 +40,7 @@ import {
   type ThemePreference,
 } from "../storage";
 import { useDialog } from "./Dialog";
+import { LibrariesSheet } from "./LibrariesSheet";
 import { RecentsSheet } from "./RecentsSheet";
 import { TopBar } from "./TopBar";
 
@@ -69,6 +75,8 @@ export function App({ storageOverride }: { storageOverride?: FileStorage } = {})
   const [changedOnDisk, setChangedOnDisk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [recentsOpen, setRecentsOpen] = useState(false);
+  const [librariesOpen, setLibrariesOpen] = useState(false);
+  const [addedPackIds, setAddedPackIds] = useState<Set<string>>(() => new Set());
   const [menuOpen, setMenuOpen] = useState(false);
   const [recents, setRecents] = useState<RecentFile[]>([]);
   const [toast, setToast] = useState<Toast | null>(null);
@@ -101,6 +109,8 @@ export function App({ storageOverride }: { storageOverride?: FileStorage } = {})
   resolvedThemeRef.current = resolvedTheme;
   const recentsOpenRef = useRef(recentsOpen);
   recentsOpenRef.current = recentsOpen;
+  const librariesOpenRef = useRef(librariesOpen);
+  librariesOpenRef.current = librariesOpen;
   const menuOpenRef = useRef(menuOpen);
   menuOpenRef.current = menuOpen;
   const dialogOpenRef = useRef(dialogOpen);
@@ -481,12 +491,70 @@ export function App({ storageOverride }: { storageOverride?: FileStorage } = {})
   const onLibraryChange = useCallback(
     (items: LibraryItems) => {
       libraryRef.current = items;
+      const presentIds = new Set(items.map((i) => i.id));
+      const matchedPacks = new Set<string>();
+      for (const pack of STARTER_PACKS) {
+        if (pack.items.every((item) => presentIds.has(item.id))) {
+          matchedPacks.add(pack.id);
+        }
+      }
+      setAddedPackIds(matchedPacks);
       window.clearTimeout(libraryTimer.current);
       libraryTimer.current = window.setTimeout(() => {
         storage
           .saveLibrary(serializeLibraryAsJSON(items))
           .catch((e) => flash(`Library not saved: ${errMsg(e)}`, "error"));
       }, 500);
+    },
+    [flash, storage],
+  );
+
+  const mergeLibraryItems = useCallback(
+    async (items: LibraryItems, label: string) => {
+      const api = apiRef.current;
+      if (!api) return;
+      try {
+        await api.updateLibrary({
+          libraryItems: items,
+          merge: true,
+          openLibraryMenu: true,
+        });
+        flash(`Added ${label} to library`);
+      } catch (e) {
+        flash(`Could not add library: ${errMsg(e)}`, "error");
+      }
+    },
+    [flash],
+  );
+
+  const handleAddStarterPack = useCallback(
+    async (pack: StarterPack) => {
+      const restored = restoreLibraryItems(pack.items, "published");
+      setLibrariesOpen(false);
+      await mergeLibraryItems(restored, pack.name);
+    },
+    [mergeLibraryItems],
+  );
+
+  const handleImportLibraryFile = useCallback(async () => {
+    try {
+      const picked = await storage.importLibraryFile();
+      if (!picked) return;
+      const items = parseLibraryFile(picked.content);
+      setLibrariesOpen(false);
+      await mergeLibraryItems(items, `${items.length} item(s) from ${picked.name}`);
+    } catch (e) {
+      flash(`Import failed: ${errMsg(e)}`, "error");
+    }
+  }, [flash, mergeLibraryItems, storage]);
+
+  const handleBrowseLibraries = useCallback(
+    async (url: string) => {
+      try {
+        await storage.openExternal(url);
+      } catch (e) {
+        flash(`Could not open browser: ${errMsg(e)}`, "error");
+      }
     },
     [flash, storage],
   );
@@ -510,6 +578,14 @@ export function App({ storageOverride }: { storageOverride?: FileStorage } = {})
             libraryRef.current = restoreLibraryItems(
               parsed.libraryItems ?? parsed.library ?? [],
               "unpublished",
+            );
+            const presentIds = new Set(libraryRef.current.map((i) => i.id));
+            setAddedPackIds(
+              new Set(
+                STARTER_PACKS.filter((p) => p.items.every((it) => presentIds.has(it.id))).map(
+                  (p) => p.id,
+                ),
+              ),
             );
             setScene((s) => ({ ...s, data: { ...s.data, libraryItems: libraryRef.current } }));
           } catch {
@@ -565,6 +641,10 @@ export function App({ storageOverride }: { storageOverride?: FileStorage } = {})
     const unsubBack = storage.onBackPressed(async () => {
       if (dialogOpenRef.current) {
         dismissDialog();
+        return;
+      }
+      if (librariesOpenRef.current) {
+        setLibrariesOpen(false);
         return;
       }
       if (menuOpenRef.current) {
@@ -656,6 +736,7 @@ export function App({ storageOverride }: { storageOverride?: FileStorage } = {})
         onSharePng={() => handleExportPng(true)}
         onExportSvg={() => handleExportSvg(false)}
         onShareSvg={() => handleExportSvg(true)}
+        onOpenLibraries={() => setLibrariesOpen(true)}
         onChangeTheme={(t: ThemePreference) => updatePref("theme", t)}
         onToggleAutosave={() => updatePref("autosave", !prefs.autosave)}
         onToggleKeepScreenOn={() => updatePref("keepScreenOn", !prefs.keepScreenOn)}
@@ -724,6 +805,15 @@ export function App({ storageOverride }: { storageOverride?: FileStorage } = {})
         }}
         onPickOpen={openFromPicker}
         onNew={newDiagram}
+      />
+
+      <LibrariesSheet
+        open={librariesOpen}
+        addedPackIds={addedPackIds}
+        onClose={() => setLibrariesOpen(false)}
+        onAddPack={handleAddStarterPack}
+        onImportFile={handleImportLibraryFile}
+        onBrowseOnline={handleBrowseLibraries}
       />
 
       {dialog}

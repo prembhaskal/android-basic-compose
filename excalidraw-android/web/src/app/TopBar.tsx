@@ -19,6 +19,7 @@ interface TopBarProps {
   onSharePng: () => void;
   onExportSvg: () => void;
   onShareSvg: () => void;
+  onOpenLibraries: () => void;
   onChangeTheme: (theme: ThemePreference) => void;
   onToggleAutosave: () => void;
   onToggleKeepScreenOn: () => void;
@@ -42,6 +43,7 @@ export function TopBar({
   onSharePng,
   onExportSvg,
   onShareSvg,
+  onOpenLibraries,
   onChangeTheme,
   onToggleAutosave,
   onToggleKeepScreenOn,
@@ -130,6 +132,10 @@ export function TopBar({
               </button>
               <button type="button" role="menuitem" onClick={() => runAndClose(onShareSvg)}>
                 Share SVG…
+              </button>
+              <div className="menu-sep" />
+              <button type="button" role="menuitem" onClick={() => runAndClose(onOpenLibraries)}>
+                Libraries…
               </button>
               <div className="menu-sep" />
               <div className="menu-section-label">Theme</div>

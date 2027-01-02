@@ -8,6 +8,8 @@ import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -33,6 +35,29 @@ class MainActivity : AppCompatActivity(), BridgeHost {
     private var pendingIncoming: Pair<Uri, String>? = null
     private var pendingOpenCallback: ((Uri?) -> Unit)? = null
     private var pendingCreateCallback: ((Uri?) -> Unit)? = null
+    private var pendingFileChooserCallback: ValueCallback<Array<Uri>>? = null
+
+    private val fileChooserLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val cb = pendingFileChooserCallback
+            pendingFileChooserCallback = null
+            if (cb == null) return@registerForActivityResult
+            if (result.resultCode != RESULT_OK || result.data == null) {
+                cb.onReceiveValue(null)
+                return@registerForActivityResult
+            }
+            val data = result.data!!
+            val uris = mutableListOf<Uri>()
+            data.clipData?.let { clip ->
+                for (i in 0 until clip.itemCount) {
+                    clip.getItemAt(i).uri?.let { uris.add(it) }
+                }
+            }
+            if (uris.isEmpty()) {
+                data.data?.let { uris.add(it) }
+            }
+            cb.onReceiveValue(if (uris.isEmpty()) null else uris.toTypedArray())
+        }
 
     private val openDocumentLauncher =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -110,6 +135,30 @@ class MainActivity : AppCompatActivity(), BridgeHost {
             .build()
 
         webView.addJavascriptInterface(bridge, "AndroidBridge")
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?,
+            ): Boolean {
+                pendingFileChooserCallback?.onReceiveValue(null)
+                pendingFileChooserCallback = filePathCallback
+                val allowMultiple =
+                    fileChooserParams?.mode == FileChooserParams.MODE_OPEN_MULTIPLE
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, allowMultiple)
+                }
+                return try {
+                    fileChooserLauncher.launch(intent)
+                    true
+                } catch (_: Exception) {
+                    pendingFileChooserCallback = null
+                    false
+                }
+            }
+        }
         webView.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(
                 view: WebView,
@@ -282,6 +331,13 @@ class MainActivity : AppCompatActivity(), BridgeHost {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         startActivity(Intent.createChooser(sendIntent, "Share $safeName"))
+    }
+
+    override fun openExternalUrl(url: String) {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            addCategory(Intent.CATEGORY_BROWSABLE)
+        }
+        startActivity(intent)
     }
 
     override fun applyKeepScreenOn(enabled: Boolean) {

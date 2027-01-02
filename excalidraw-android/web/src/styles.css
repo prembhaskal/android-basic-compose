@@ -409,3 +409,59 @@ input:not([type]) {
   gap: 8px;
   margin-top: 4px;
 }
+
+.libraries-dialog {
+  width: min(440px, 100%);
+  max-height: 85dvh;
+  overflow-y: auto;
+}
+
+.libraries-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.libraries-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pack-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.pack-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.pack-name {
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.pack-desc {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.libraries-hint {
+  font-size: 12px;
+  margin: 0;
+}
+
+.libraries-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

@@ -84,6 +84,8 @@ export interface FileStorage {
 
   loadLibrary(): Promise<string | null>;
   saveLibrary(content: string): Promise<void>;
+  importLibraryFile(): Promise<{ name: string; content: string } | null>;
+  openExternal(url: string): Promise<void>;
 
   getPrefs(): Promise<AppPrefs>;
   setPref<K extends keyof AppPrefs>(key: K, value: AppPrefs[K]): Promise<void>;

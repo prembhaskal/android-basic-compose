@@ -161,6 +161,23 @@ export class AndroidStorage implements FileStorage {
     await bridgeCall("saveLibrary", { content }, { timeoutMs: IO_TIMEOUT_MS });
   }
 
+  async importLibraryFile(): Promise<{ name: string; content: string } | null> {
+    try {
+      const res = await bridgeCall<{ name: string; data?: string; blobToken?: string }>(
+        "pickLibrary",
+      );
+      const content = await resolvePayloadData(res);
+      return { name: res.name, content };
+    } catch (e) {
+      if (e instanceof BridgeError && e.code === "CANCELLED") return null;
+      throw e;
+    }
+  }
+
+  async openExternal(url: string): Promise<void> {
+    await bridgeCall("openExternal", { url }, { timeoutMs: 5_000 });
+  }
+
   async getPrefs(): Promise<AppPrefs> {
     return bridgeCall<AppPrefs>("getPrefs", {}, { timeoutMs: IO_TIMEOUT_MS });
   }
