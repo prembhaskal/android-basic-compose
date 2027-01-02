@@ -1,0 +1,23 @@
+# Web build & dependencies
+web/node_modules/
+web/dist/
+
+# Bundled web assets (populated by `make web`)
+android/app/src/main/assets/web/
+
+# Android / Gradle build outputs
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.iml
+
+# Keystores & secrets
+*.jks
+*.keystore
+keystore.properties
+
+# OS / editor
+.DS_Store
+.work/
